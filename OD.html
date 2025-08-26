@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <title>Agro OD 批次計算器</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 6px; text-align: center; }
+    input { width: 80px; }
+    .warn { color: red; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Agro OD 批次計算器</h1>
+  樣本數量：<input id="sampleCount" type="number" value="5" min="1" max="50">
+  <button onclick="generate()">產生表格</button>
+
+  <table id="table"></table>
+
+<script>
+function generate() {
+  const n = Number(document.getElementById("sampleCount").value);
+  const table = document.getElementById("table");
+  table.innerHTML = "";
+
+  // 表頭
+  const header = document.createElement("tr");
+  ["編號","稀釋倍數","量到OD600","目標OD600","總體積(uL)","原液OD","取原液(uL)","加稀釋液(uL)"]
+    .forEach(t => {
+      const th = document.createElement("th");
+      th.textContent = t;
+      header.appendChild(th);
+    });
+  table.appendChild(header);
+
+  // 產生 n 行
+  for (let i=1; i<=n; i++) {
+    const tr = document.createElement("tr");
+
+    // 編號
+    const tdId = document.createElement("td");
+    tdId.textContent = i;
+    tr.appendChild(tdId);
+
+    // 稀釋倍數 (預設50)
+    const tdDil = document.createElement("td");
+    const inDil = document.createElement("input");
+    inDil.type="number"; inDil.value=50;
+    tdDil.appendChild(inDil);
+    tr.appendChild(tdDil);
+
+    // 測得OD
+    const tdMea = document.createElement("td");
+    const inMea = document.createElement("input");
+    inMea.type="number"; inMea.step="0.001";
+    tdMea.appendChild(inMea);
+    tr.appendChild(tdMea);
+
+    // 目標OD
+    const tdDes = document.createElement("td");
+    const inDes = document.createElement("input");
+    inDes.type="number"; inDes.step="0.01";
+    tdDes.appendChild(inDes);
+    tr.appendChild(tdDes);
+
+    // 總體積 (預設1000)
+    const tdVol = document.createElement("td");
+    const inVol = document.createElement("input");
+    inVol.type="number"; inVol.value=1000;
+    tdVol.appendChild(inVol);
+    tr.appendChild(tdVol);
+
+    // 結果欄
+    const tdStock = document.createElement("td");
+    const tdV1 = document.createElement("td");
+    const tdV2 = document.createElement("td");
+    tr.appendChild(tdStock);
+    tr.appendChild(tdV1);
+    tr.appendChild(tdV2);
+
+    // 當輸入變動時重新計算
+    [inDil,inMea,inDes,inVol].forEach(inp=>{
+      inp.addEventListener("input", ()=>{
+        const dil = Number(inDil.value);
+        const mea = Number(inMea.value);
+        const des = Number(inDes.value);
+        const vol = Number(inVol.value);
+
+        if (!dil || !mea || !des || !vol) {
+          tdStock.textContent = "";
+          tdV1.textContent = "";
+          tdV2.textContent = "";
+          return;
+        }
+
+        const stock = mea*dil;
+        const V1 = (des*vol)/stock;
+        const V2 = vol - V1;
+
+        tdStock.textContent = stock.toFixed(3);
+        if (stock < des) {
+          tdV1.innerHTML = "<span class='warn'>不可行</span>";
+          tdV2.textContent = "";
+        } else {
+          tdV1.textContent = Math.round(V1);
+          tdV2.textContent = Math.round(V2);
+        }
+      });
+    });
+
+    table.appendChild(tr);
+  }
+}
+</script>
+</body>
+</html>
